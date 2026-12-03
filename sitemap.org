@@ -21,6 +21,7 @@
   - [[file:emacs/emacs-weather.org][emacs一键插入-日期,农历,月相,万年历]]
   - [[file:emacs/emacs-tutorial.org][emacs-原装教程文件训练]]
   - [[file:emacs/emacs-pdf.org][emacs-阅读pdf]]
+  - [[file:emacs/emacs-keybuliding.org][Emacs 自定义 Key Bindings 完整说明]]
   - [[file:emacs/emacs-help.org][emacs-C-h详解]]
   - [[file:emacs/color-theme.org][emacs-color-theme主题设置]]
   - [[file:emacs/emacs-stardict.org][emacs+stardict做一个单词本]]
@@ -81,8 +82,10 @@
 - other
   - [[file:other/2025-f1-calendar.org][2025赛季F1赛事GTD追踪（北京时间）]]
   - [[file:other/work.org][工作相关的一些常用计算公式]]
+  - [[file:other/kelly-and-compound-interest.org][凯利公式与复利公式详解及应用示例]]
   - [[file:other/hex-color.org][十六进制HEX色卡查询以及与RGB格式对照表]]
   - [[file:other/moon-phase.org][月相相关的名词解释,以及月相形成原因]]
+  - [[file:other/img2ascii-img2txt.org][img2ascii+img2txt完全教程与字符渲染原理解析]]
   - [[file:other/folder-hide-tutorial.org][windows文件夹隐藏方式]]
 - share
   - [[file:share/mybookmarks.org][多年以来收藏的书签]]
