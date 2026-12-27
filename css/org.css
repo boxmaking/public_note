@@ -1,560 +1,339 @@
-/* Welcome to Compass.
- * In this file you should write your main styles. (or centralize your imports)
- * Import this file using the following HTML or equivalent:
- * <link href="/static/css/notes.css" media="screen, projection" rel="stylesheet" type="text/css" /> */
-/* use normalize.css instead of reset
-   http://stackoverflow.com/a/8357635/114833 */
-/* @import "compass/reset"; */
-@import "https://fonts.googleapis.com/css?family=Lora:400,400i,700,700i|Source+Code+Pro|Source+Sans+Pro:700,700i";
-/*! HTML5 Boilerplate v4.3.0 | MIT License | http://h5bp.com/ */
-/*
- * What follows is the result of much research on cross-browser styling.
- * Credit left inline and big thanks to Nicolas Gallagher, Jonathan Neal,
- * Kroc Camen, and the H5BP dev community and team.
- */
 /* ==========================================================================
-   Base styles: opinionated defaults
+   方案一：轻灰极简现代风 (Soft Gray Modern)
+   特点：轻微浅灰背景 + 柔和白卡片感 + 现代中英混排无衬线字体
+   保留原有 Org-mode 排版结构，仅优化字体、字号、行距、配色与细节质感
    ========================================================================== */
-html,
-button,
-input,
-select,
-textarea {
-  color: #484C66;
+
+:root {
+  --bg-page: #e5e7eb;
+  --bg-surface: #ffffff;
+  --bg-subtle: #eef0f4;
+  --bg-code: #eef1f5;
+  --text-main: #1f2937;
+  --text-muted: #6b7280;
+  --text-heading: #0f172a;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --border-color: #d1d5db;
 }
 
 html {
-  font-size: 90%;
-  line-height: 1.4;
+  font-size: 16px;
+  line-height: 1.8;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-*,
-*:before,
-*:after {
-  -moz-box-sizing: border-box;
-  -webkit-box-sizing: border-box;
+*, *:before, *:after {
   box-sizing: border-box;
 }
 
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Helvetica Neue",
+    Arial, sans-serif;
+  color: var(--text-main);
+  background-color: var(--bg-page);
+  width: 92%;
+  max-width: 1024px;
+  margin: 0 auto;
+  padding: 1.25rem 0 2.5rem;
+}
+
+#content {
+  background-color: var(--bg-surface);
+  padding: 2.2rem 2.6rem;
+  border-radius: 12px;
+  box-shadow: 0 2px 14px rgba(15, 23, 42, 0.05);
+  overflow: hidden;
+}
+
 a {
-  white-space: pre;
-  white-space: pre-wrap;
-  white-space: pre-line;
-  white-space: -pre-wrap;
-  white-space: -o-pre-wrap;
-  white-space: -moz-pre-wrap;
-  white-space: -hp-pre-wrap;
-  word-wrap: break-word;
+  color: var(--accent);
   text-decoration: none;
+  word-wrap: break-word;
+  transition: color 0.15s ease;
 }
+
 a:hover {
-  color: #EA4C89;
-}
-
-/*
- * Remove text-shadow in selection highlight: h5bp.com/i
- * These selection rule sets have to be separate.
- * Customize the background color to match your design.
- */
-::-moz-selection {
-  background: #EA4C89;
-  color: #FFF;
-  text-shadow: none;
-}
-
-::selection {
-  background: #EA4C89;
-  color: #FFF;
-  text-shadow: none;
-}
-
-/*
- * A better looking default horizontal rule
- */
-hr {
-  display: block;
-  height: 1px;
-  border: 0;
-  border-top: 1px dashed #CCC;
-  margin: 1em 0;
-  padding: 0;
-}
-
-/*
- * Remove the gap between images, videos, audio and canvas and the bottom of
- * their containers: h5bp.com/i/440
- */
-audio,
-canvas,
-img,
-video {
-  vertical-align: middle;
-}
-
-/*
- * Remove default fieldset styles.
- */
-fieldset {
-  border: 0;
-  margin: 0;
-  padding: 0;
-}
-
-/*
- * Allow only vertical resizing of textareas.
- */
-textarea {
-  resize: vertical;
-}
-
-/* ==========================================================================
-   Author's custom styles
-   ========================================================================== */
-.todo,
-.done,
-.tag {
-  font-family: "Source Pro", Monaco, "Courier New", monospace;
-  padding: 0 0.3em;
-  background-color: #EEE;
-  border: 1px solid #CCC;
-}
-
-.todo {
-  color: #DD4433;
-}
-
-.done {
-  color: #44934B;
-}
-
-.tag {
-  font-size: 80%;
-  font-weight: normal;
-  margin: 0 0.3em;
-  display: none;
-}
-
-.timestamp {
-  color: #BEBEBE;
-}
-
-.timestamp-kwd {
-  color: #5F9EA0;
-}
-
-.right {
-  margin-left: auto;
-  margin-right: 0px;
-  text-align: right;
-}
-
-.left {
-  margin-left: 0px;
-  margin-right: auto;
-  text-align: left;
-}
-
-.center {
-  margin-left: auto;
-  margin-right: auto;
-  text-align: center;
-}
-
-.underline {
+  color: var(--accent-hover);
   text-decoration: underline;
 }
 
-#postamble p,
-#preamble p {
-  font-size: 90%;
-  margin: .2em;
+::selection {
+  background: #dbeafe;
+  color: #1e3a8a;
 }
 
-pre,
+h1, h2, h3, h4, h5, h6 {
+  font-family: inherit;
+  color: var(--text-heading);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  margin-top: 1.8em;
+  margin-bottom: 0.7em;
+}
+
+.title {
+  font-size: 2.25rem;
+  font-weight: 700;
+  margin: 0 0 1.8rem 0;
+  padding-bottom: 0.85rem;
+  line-height: 1.35;
+  border-bottom: 3px solid var(--accent);
+  text-align: center;
+}
+
+h2 {
+  font-size: 1.5rem;
+  line-height: 1.5;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+h3 { font-size: 1.24rem; }
+h4 { font-size: 1.08rem; }
+
+p, li {
+  font-size: 1rem;
+  line-height: 1.8;
+}
+
+ul, ol {
+  padding-left: 1.5rem;
+}
+
+li {
+  margin: 0.3em 0;
+}
+
+/* 首页分类目录标题（如 linux、share、emacs 等）更醒目 */
+#content > ul.org-ul > li {
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--text-heading);
+  margin-top: 0.75rem;
+  margin-bottom: 0.45rem;
+}
+
+#content > ul.org-ul > li > ul.org-ul > li {
+  font-size: 0.98rem;
+  font-weight: 400;
+  color: var(--text-main);
+  margin: 0.25rem 0;
+}
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--border-color);
+  margin: 1.8rem 0;
+}
+
+/* 顶部导航 */
+#org-div-home-and-up {
+  text-align: right;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 0.75rem;
+  white-space: nowrap;
+}
+
+/* 目录（保留原右上角浮动排版） */
+#table-of-contents {
+  display: none;
+  margin-left: 1rem;
+  margin-bottom: 1rem;
+}
+
+#text-table-of-contents ul {
+  padding-left: 1.3em;
+}
+
+#text-table-of-contents li {
+  list-style-type: circle;
+  margin: 0.35em 0;
+  font-size: 0.92rem;
+}
+
+#text-table-of-contents li li {
+  font-size: 0.86rem;
+}
+
+@media screen and (min-width: 48rem) {
+  #table-of-contents {
+    display: block;
+    padding: 1rem 1.2rem;
+    width: 30%;
+    min-width: 17em;
+    float: right;
+    background-color: var(--bg-subtle);
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    position: relative;
+    z-index: 100;
+  }
+}
+
+/* 代码与引用 */
+pre, code {
+  font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", "Source Code Pro",
+    Consolas, Monaco, "Courier New", monospace;
+}
+
 code {
-  font-family: "Source Pro", Monaco, "Courier New", monospace;
-  padding-left: 0.3em;
-  padding-right: 0.3em;
+  font-size: 0.88em;
+  background-color: var(--bg-code);
+  color: #be185d;
+  padding: 0.15em 0.4em;
+  border-radius: 4px;
 }
 
 pre {
-  font-size: 90%;
-  padding: 8pt;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  background-color: var(--bg-code);
+  padding: 1rem 1.15rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
   overflow: auto;
   white-space: pre;
-  word-wrap: normal;
 }
 
 pre.src {
   position: relative;
 }
-pre.src:before {
-  display: none;
-  position: absolute;
-  background-color: #FFF;
-  top: 0.5em;
-  right: 0.5em;
-  padding: 4px;
-  border: 1px solid #CCC;
+
+p.verse, blockquote {
+  margin: 1rem 0;
+  padding: 0.6rem 1.1rem;
+  background-color: var(--bg-subtle);
+  border-left: 4px solid var(--accent);
+  border-radius: 0 6px 6px 0;
+  color: #374151;
 }
 
-pre.src-sh:before {
-  content: "Shell Script";
-}
-
-pre.src-bash:before {
-  content: "Bash Script";
-}
-
-pre.src-emacs-lisp:before {
-  content: "Emacs Lisp";
-}
-
-pre.src-R:before {
-  content: "R";
-}
-
-pre.src-perl:before {
-  content: "Perl";
-}
-
-pre.src-java:before {
-  content: "Java";
-}
-
-pre.src-sql:before {
-  content: "SQL";
-}
-
-pre.src-c:before {
-  content: "C";
-}
-
-pre.src-cpp:before {
-  content: "C++";
-}
-
-pre.src-html:before {
-  content: "HTML";
-}
-
+/* 表格 */
 table {
   border-collapse: collapse;
+  width: 100%;
+  margin: 1.2rem 0;
   display: block;
   overflow-x: auto;
-}
-
-caption.t-above {
-  caption-side: top;
-}
-
-caption.t-bottom {
-  caption-side: bottom;
 }
 
 td, th {
-  vertical-align: top;
-  border: 1px solid #CCC;
-  padding: 0.5em;
+  border: 1px solid var(--border-color);
+  padding: 0.55em 0.8em;
+  font-size: 0.94rem;
 }
 
-th.right {
-  text-align: center;
+th {
+  background-color: var(--bg-subtle);
+  font-weight: 600;
 }
 
-th.left {
-  text-align: center;
+figure { margin: 1.2rem 0; }
+figure img { max-width: 100%; border-radius: 6px; }
+figcaption { text-align: center; font-size: 0.85rem; color: var(--text-muted); margin-top: 0.4rem; }
+
+.outline-2 { margin-bottom: 2.5rem; }
+
+/* 首页底部：左侧心灵感悟 + 右侧无边框图片展示区 */
+.home-reflection-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2.2rem;
+  margin-top: 2.2rem;
+  padding-top: 1.6rem;
+  border-top: 1px solid var(--border-color);
 }
 
-th.center {
-  text-align: center;
+.home-reflection-text {
+  flex: 1 1 52%;
+  color: var(--text-main);
+  line-height: 1.9;
 }
 
-td.right {
-  text-align: right;
+.home-reflection-text p {
+  margin: 0.45em 0;
 }
 
-td.left {
-  text-align: left;
+.home-reflection-date {
+  margin-top: 1rem;
+  font-size: 0.88rem;
+  color: var(--text-muted);
 }
 
-td.center {
-  text-align: center;
+.home-reflection-media {
+  flex: 0 1 44%;
+  display: flex;
+  justify-content: flex-end;
 }
 
-dt {
-  font-weight: bold;
-}
-
-#footnotes {
-  border-top: 5px solid #EA4C89;
-  margin-bottom: 5em;
-}
-#footnotes h2 {
-  display: none;
-}
-
-#text-footnotes {
-  margin-top: 1em;
-}
-
-.footpara:nth-child(2) {
-  display: inline;
-}
-
-.footpara {
+.home-reflection-media img {
   display: block;
-}
-
-.footdef sup:before {
-  content: "[";
-}
-.footdef sup:after {
-  content: "]";
-}
-.footdef p {
-  display: inline;
-}
-
-figure {
-  margin: 0;
-}
-figure img {
   max-width: 100%;
+  max-height: 300px;
+  width: auto;
+  height: auto;
+  object-fit: cover;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  border-radius: 8px;
 }
 
-figcaption {
-  text-align: center;
-  font-size: 0.8rem;
+@media screen and (max-width: 44rem) {
+  #content { padding: 1.4rem 1.2rem; }
+  .home-reflection-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .home-reflection-media {
+    width: 100%;
+    justify-content: flex-start;
+  }
 }
 
-.inlinetask {
-  padding: 10px;
-  border: 2px solid gray;
-  margin: 10px;
-  background: #ffffcc;
-}
-
-#org-div-home-and-up {
-  text-align: right;
-  font-size: 70%;
-  white-space: nowrap;
-}
-
-textarea {
-  overflow-x: auto;
-}
-
-.linenr {
-  font-size: smaller;
-}
-
-.code-highlighted {
-  background-color: #ffff00;
-}
-
-.org-info-js_info-navigation {
-  border-style: none;
-}
-
-#org-info-js_console-label {
-  font-size: 10px;
-  font-weight: bold;
-  white-space: nowrap;
-}
-
-.org-info-js_search-highlight {
-  background-color: #ffff00;
-  color: #000000;
-  font-weight: bold;
-}
-
-p.verse,
-blockquote {
-  margin: 0;
-  padding: 0;
-  padding-left: 3%;
-  border-left: 5px solid #EA4C89;
-}
-
-body {
-  font-family: Lora, Palatino, Georgia, serif;
-  width: 92%;
-  max-width: 1024px;
-  margin: 0 auto;
-  background-color: #FFF;
-}
-
-h2 {
-  line-height: 1.62em;
-}
-
-.title {
-  margin: 0 0 2em 0;
-  line-height: 2em;
-  border-bottom: 5px solid #EA4C89;
-  text-align: center;
-}
-
+/* 页脚、随机名言、访客统计 */
 #postamble {
-  font-size: 80%;
-  line-height: 1.4em;
+  margin-top: 1.4rem;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--text-muted);
   text-align: right;
 }
 
-h1, h2, h3, h4, h5, h6 {
-  font-family: "Source Sans Pro", sans-serif;
-  color: #222;
+#postamble p {
+  margin: 0.2em 0;
 }
 
-.outline-2 {
-  margin-bottom: 4em;
-}
-.outline-2 h2 {
-  border-bottom: 1px solid #CCC;
-}
-
-.outline-text-2 code, pre {
-  background-color: #EEE;
-}
-
-#table-of-contents {
-  display: none;
-  margin-left: 0.5em;
+.daily-quote {
+  margin: 0.6rem 0 0.4rem;
+  padding: 0.55rem 0.9rem;
+  background-color: var(--bg-surface);
+  border-radius: 8px;
+  color: var(--text-main);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  text-align: center;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
 }
 
-#text-table-of-contents ul {
-  padding-left: 1.8em;
-}
-#text-table-of-contents li {
-  list-style-type: circle;
-  margin: 0.4em 0;
-}
-#text-table-of-contents ul ul {
-  margin: 0;
-}
-#text-table-of-contents li li {
-  font-weight: normal;
-  font-size: 90%;
-  margin: 0;
+.visitor-stats {
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
 }
 
-#content {
-  overflow: hidden;
-  *zoom: 1;
+/* Org 状态标签 */
+.todo, .done, .tag {
+  font-family: "JetBrains Mono", Consolas, monospace;
+  padding: 0.1em 0.4em;
+  border-radius: 4px;
+  font-size: 0.82em;
 }
-
-/* ==========================================================================
-   EXAMPLE Media Queries for Responsive Design.
-   These examples override the primary ('mobile first') styles.
-   Modify as content requires.
-   ========================================================================== */
-@media only screen and (min-width: 35em) {
-  /* Style adjustments for viewports that meet the condition */
-}
-@media print, (-o-min-device-pixel-ratio: 5 / 4), (-webkit-min-device-pixel-ratio: 1.25), (min-resolution: 120dpi) {
-  /* Style adjustments for high resolution devices */
-}
-/* ==========================================================================
-   Print styles.
-   Inlined to avoid required HTTP connection: h5bp.com/r
-   ========================================================================== */
-@media print {
-  * {
-    background: transparent !important;
-    color: #000 !important;
-    /* Black prints faster: h5bp.com/s */
-    box-shadow: none !important;
-    text-shadow: none !important;
-  }
-
-  a,
-  a:visited {
-    text-decoration: underline;
-  }
-
-  a[href]:after {
-    content: " (" attr(href) ")";
-  }
-
-  abbr[title]:after {
-    content: " (" attr(title) ")";
-  }
-
-  /*
-   * Don't show links for images, or javascript/internal links
-   */
-  .ir a:after,
-  a[href^="javascript:"]:after,
-  a[href^="#"]:after {
-    content: "";
-  }
-
-  pre,
-  blockquote {
-    /* border: 1px solid #999; */
-    page-break-inside: avoid;
-  }
-
-  thead {
-    display: table-header-group;
-    /* h5bp.com/t */
-  }
-
-  tr,
-  img {
-    page-break-inside: avoid;
-  }
-
-  img {
-    max-width: 100% !important;
-  }
-
-  @page {
-    margin: 0.5cm;
-  }
-  p,
-  h2,
-  h3 {
-    orphans: 3;
-    widows: 3;
-  }
-
-  h2,
-  h3 {
-    page-break-after: avoid;
-  }
-
-  #table-of-contents {
-    display: block;
-    width: initial;
-    border: none;
-  }
-  #table-of-contents a {
-    text-decoration: none;
-  }
-}
-/* large screen */
-@media screen and (min-width: 40rem) {
-  html {
-    font-size: 100%;
-  }
-
-  #table-of-contents {
-    display: block;
-    padding: 1em;
-    width: 32%;
-    min-width: 18em;
-    float: right;
-    background-color: #EEE;
-    position: relative;
-    /* required by z-index */
-    z-index: 5000;
-    border: 1px solid #CCC;
-  }
-
-  .tag {
-    display: initial;
-  }
-}
-
+.todo { color: #dc2626; background: #fee2e2; }
+.done { color: #16a34a; background: #dcfce7; }
+.tag { background: var(--bg-subtle); color: var(--text-muted); margin: 0 0.2em; }
