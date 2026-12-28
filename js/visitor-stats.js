@@ -65,8 +65,8 @@
       });
   }
 
-  // 2. 访客统计上方：随机名言（按行读取 quotes.txt）
-  function renderQuoteAboveStats(container, statsEl) {
+  // 2. 顶部标题下方：随机名言（按行读取 quotes.txt）
+  function renderDailyQuote() {
     fetch("/quotes.txt?t=" + Date.now())
       .then(function (res) {
         if (!res.ok) throw new Error("not found");
@@ -90,7 +90,16 @@
           quoteEl = document.createElement("p");
           quoteEl.id = "daily-quote";
           quoteEl.className = "daily-quote";
-          container.insertBefore(quoteEl, statsEl);
+          var titleEl =
+            document.querySelector("#content header h1.title") ||
+            document.querySelector("h1.title") ||
+            document.querySelector("header");
+          if (titleEl && titleEl.parentNode) {
+            titleEl.parentNode.insertBefore(quoteEl, titleEl.nextSibling);
+          } else {
+            var fallback = document.getElementById("postamble") || document.body;
+            fallback.insertBefore(quoteEl, fallback.firstChild);
+          }
         }
         quoteEl.textContent = "“ " + chosen + " ”";
       })
@@ -117,8 +126,6 @@
         '<span id="vercount_container_page_pv">本页阅读量 <strong id="vercount_value_page_pv">-</strong> 次</span>';
       postamble.appendChild(statsEl);
     }
-
-    renderQuoteAboveStats(postamble, statsEl);
   }
 
   function loadScript(src, attrs, onError) {
@@ -138,6 +145,7 @@
 
   function init() {
     initFeaturedImage();
+    renderDailyQuote();
     renderStatsBar();
 
     loadScript("https://events.vercount.one/js", null, function () {
