@@ -77,6 +77,7 @@
 - org
   - [[file:org/org-mobile.org][设置MobileOrg,让org如影随形]]
   - [[file:org/org-learn.org][我的orgmode入门笔记]]
+  - [[file:org/org-image-drawer.org][Emacs Org-mode 日记图片抽屉自动插入与按需懒加载完整教程]]
   - [[file:org/capture.org][Org-mode Capture 完全指南]]
   - [[file:org/org-publish.org][org-publish用org批量导出来建一个静态博客系统]]
 - other
