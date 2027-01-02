@@ -1,25 +1,28 @@
 #+SETUPFILE: ~/.emacs.d/org-other-file/org-level-1.org
 #+OPTIONS: ^:nil _:nil toc:2 H:4
-#+TITLE: Emacs Org-mode 日记图片抽屉自动插入与按需懒加载完整教程
+#+TITLE: Emacs Org-mode 日记图片抽屉自动插入、缩略图与按需懒加载完整教程
 #+AUTHOR: pengshao
-#+KEYWORDS: emacs org-mode image drawer lazy-load
+#+KEYWORDS: emacs org-mode image drawer thumbnail imagemagick lazy-load
 #+LANGUAGE: zh-CN
-#+DATE: <2027-01-01/Friday 23:52:56>
+#+DATE: <2027-01-02/Saturday 18:35:00>
 
 * 一、背景与需求设计
 
-从 2027 年开始，希望在 Emacs Org-mode 日记中记录每天的照片，并同时满足以下需求：
+从 2027 年开始，希望在 Emacs Org-mode 日记中记录每天的照片。最初直接内联 3–4 MB 的手机原图，打开或展开时非常卡顿，因此升级为 *「原图保留 + 缩略图展示 + 抽屉懒加载 + 点击看原图」* 的方案：
 
-1. *目录分离*：日记放在 =~/life-note/=（Git 仓库），图片放在仓库外的 =~/image/camera2027/=，避免大体积照片撑爆 Git 历史。
-2. *相对路径引用*：日记文件按月组织（如 =~/life-note/2027-01.org=），插入的图片链接使用相对路径，形如 =../image/camera2027/2027-01-01_0001.jpg=。
-3. *一键插入抽屉*：使用未占用的快捷键 =C-c m p=，提供多个操作选项：
+1. *原图与缩略图分离*：
+   - 原始照片原封不动存放在 =~/image/camera2027/=（不在 Git 仓库内）；
+   - 自动用 ImageMagick（=magick=）将选中的图片等比缩放到 =800×800= 以内、质量 =82=，生成几十 KB 的展示版放进 =~/image/camera2027/thumbnail/=。
+2. *相对路径引用缩略图*：日记按月存放在 =~/life-note/2027-01.org=，=:IMAGE:= 抽屉里插入相对路径 =../image/camera2027/thumbnail/2027-01-01_0001.jpg=。
+3. *一键插入抽屉（=C-c m p=）*：按下 =C-c m p= 自动生成缩略图并插入抽屉，提供 4 个选项：
    - =t=（或直接回车）：插入*今天*的全部图片；
    - =s=：弹出日历选择某一天（补写昨天或前几天的日记），插入*该日*的全部图片；
    - =f=：先选日期（回车默认今天），再手动*多选具体几张*图片；
    - =q=（或 =C-g=）：取消操作。
-4. *按需懒加载*：打开 =~/life-note/= 下的日记文件时，*不预解码*整月图片，只有把光标移到 =:IMAGE:= 抽屉上按 =TAB= 展开时，才立即加载并内联显示该抽屉内的图片；折叠时自动释放覆盖层内存。
-5. *不影响其他笔记*：=~/public_note/=、=~/personal_note/= 等其他目录仍保持启动时自动显示图片（=(setq org-startup-with-inline-images t)=）。
-6. *跨年自动切换*：2027 年读取 =~/image/camera2027/=，2028 年建好 =~/image/camera2028/= 后自动切换，无需修改配置。
+4. *按需懒加载*：打开 =~/life-note/= 下的日记文件时*不预解码*任何图片；只有把光标移到 =:IMAGE:= 抽屉上按 =TAB= 展开时，才立即加载并内联显示该抽屉内的缩略图；折叠时自动释放覆盖层内存。
+5. *点击缩略图用 ImageMagick 看原图*：鼠标左键点击缩略图（或按 =C-c C-o=），自动调用 ImageMagick 的 =display= 打开 =~/image/camera2027/= 里的对应原图，不阻塞 Emacs。
+6. *不影响其他笔记*：=~/public_note/=、=~/personal_note/= 等其他目录仍保持启动时自动显示图片（=(setq org-startup-with-inline-images t)=）。
+7. *跨年自动切换*：2027 年读取 =~/image/camera2027/=，2028 年建好 =~/image/camera2028/= 后自动切换，无需修改配置。
 
 ** 目录结构示意
 
@@ -28,15 +31,16 @@
 ├── .emacs.d/
 │   ├── init.el
 │   └── loadfile/
-│       └── pengshao-image.el        # 本文新增的独立配置模块
-├── life-note/                       # 日记仓库（Git 管理）
-│   └── 2027-01.org                  # 按月一个 Org 文件
+│       └── pengshao-image.el            # 本文新增的独立配置模块
+├── life-note/                           # 日记仓库（Git 管理）
+│   └── 2027-01.org                      # 按月一个 Org 文件
 └── image/
-    └── camera2027/                  # 当年照片目录（不在 Git 仓库内）
-        ├── 2027-01-01_0001.jpg
-        ├── 2027-01-01_0002.jpg
-        ├── 2027-01-01_0003.jpg
-        └── 2027-01-01_0004.jpg
+    └── camera2027/                      # 当年原图目录（原图始终不动）
+        ├── 2027-01-01_0001.jpg          # ~3.4 MB 原图
+        ├── 2027-01-01_0002.jpg          # ~3.8 MB 原图
+        └── thumbnail/                   # 自动生成的展示版缩略图
+            ├── 2027-01-01_0001.jpg      # ~87 KB
+            └── 2027-01-01_0002.jpg      # ~100 KB
 #+END_EXAMPLE
 
 * 二、环境检查与前期排查
@@ -52,135 +56,78 @@ emacs --batch --eval '(progn (require (quote org)) (princ (lookup-key global-map
 
 =lookup-key= 返回数字 =2= 表示前缀 =C-c m= 在默认键位中未绑定（无冲突）。
 
-在本机配置中，已占用的 =C-c m= 组合如下，=C-c m p= 完全空闲：
+** 2. 检查 ImageMagick 与 Emacs 图片支持
 
-| 快捷键 | 功能 | 所在文件 |
-|--------+------+----------|
-| =C-c m t/d/m/y= | 插入时间、日期、年月、年度进度 | =pengshao-insert-date.el= |
-| =C-c m w/o/n/j/c/s= | 天气、月相、农历、抽屉 | =pengshao-openweather.el= |
-| =C-c m e/l= | 英语单词/短语翻译记录 | =pengshao-translate.el= |
-| =C-c m h= | 打开最近文件 =recentf= | =pengshao-default.el= |
-| =C-c m p= | 插入日记图片抽屉（新增） | =pengshao-image.el= |
-
-** 2. 检查 Emacs 的图片格式支持（HEIC 问题）
-
-在终端查看当前 Emacs 支持的内联图片格式与 ImageMagick 支持情况：
+确认系统已安装 =magick=（转换缩略图）和 =display=（点击看原图）：
 
 #+BEGIN_SRC bash
-emacs --batch --eval '(progn (princ (format "image-types: %S\n" image-types)) (princ (format "imagemagick-types: %S\n" (and (fboundp (quote imagemagick-types)) (imagemagick-types)))))'
+which magick display
 magick identify -list format | grep -iE 'heic|heif|webp'
 #+END_SRC
 
-在 Debian 13 + GNU Emacs 30.1 上实测结果：
+- Debian 13 默认 Emacs 30.1 支持 =jpg/png/webp/gif/svg/tiff=，*不支持直接显示 =.heic= / =.heif=*。
+- 本方案中，即便 =camera2027/= 里放了 =.heic= 原图，=pengshao--ensure-thumbnail= 也会自动用 =magick= 生成 =thumbnail/xxx.jpg= 缩略图供 Emacs 显示，点击缩略图时再用 =display= 直接打开 =.heic= 原图。
 
-- Emacs 内置 =image-types= 为 =(svg webp png gif tiff jpeg xpm xbm pbm)=，=imagemagick-types= 为 =nil=（官方打包未编入 ImageMagick）。因此 *Org-mode 无法直接内联显示 =.heic= / =.heif=*。
-- 系统已安装 =ImageMagick 7.1.1= 与 =libheif1=（支持 =HEIC rw+=、=HEIF rw+=），所以只需把 iPhone 拍的 HEIC 提前转成 JPG 即可。
+** 3. 批量补全历史缩略图（可选）
 
-转换单张或批量 HEIC 为 JPG 的常用命令：
+如果之前已经在 =~/image/camera2027/= 放了不少原图，可以一次性在终端批量生成缩略图（之后新增的由 =C-c m p= 自动按需生成）：
 
 #+BEGIN_SRC bash
-# 单张转换：
-#   [0] 表示只提取主图，避免实况照片/人像/HDR 增益图被拆成多张 -0.jpg/-1.jpg
-#   -auto-orient 根据 EXIF 自动摆正竖拍照片
-#   -resize '1600x1600>' 长边超过 1600px 才等比缩小（不放大原本的小图）
-magick "input.heic[0]" -auto-orient -resize '1600x1600>' -quality 85 "2027-01-01_0001.jpg"
-
-# 批量转换当前目录下所有 .heic/.HEIC
-for f in *.heic *.HEIC; do
-  [ -e "$f" ] || continue
-  magick "${f}[0]" -auto-orient -resize '1600x1600>' -quality 85 "${f%.*}.jpg"
+mkdir -p ~/image/camera2027/thumbnail
+for f in ~/image/camera2027/*.jpg ~/image/camera2027/*.JPG; do
+  [ -f "$f" ] || continue
+  base=$(basename "$f")
+  magick "${f}[0]" -auto-orient -resize '800x800>' -quality 82 "$HOME/image/camera2027/thumbnail/$base"
 done
 #+END_SRC
 
-* 三、实现原理拆解
+实测 4 张共计 11.5 MB 的原图生成缩略图后总计仅 *372 KB*（约 66–115 KB/张），在 Emacs 里展开抽屉瞬间完成。
 
-整个功能由 =~/.emacs.d/loadfile/pengshao-image.el= 独立实现，拆成 5 个核心环节：
+* 三、实现原理拆解
 
 ** 1. 大小写不敏感匹配日期文件
 
-*踩坑点*：在 Linux 下，Emacs 的 =(directory-files dir t match)= 的正则匹配忽略 =case-fold-search=，直接传正则会漏掉 iPhone 常见的大写后缀 =.JPG= / =.HEIC=。
+在 Linux 下，Emacs 的 =(directory-files dir t match)= 默认忽略 =case-fold-search=，直接传正则会漏掉大写后缀 =.JPG= / =.HEIC=。
 
-因此先用 =(directory-files dir t)= 列出文件，再配合 =seq-filter= + =(let ((case-fold-search t)) (string-match-p ...))= 过滤：
+因此先列出目录，再用 =seq-filter= + =(let ((case-fold-search t)) (string-match-p ...))= 过滤：
 
 - 同时支持 =YYYY-MM-DD=（如 =2027-01-01_0001.jpg=）与 =YYYYMMDD=（如 =20270101001.jpg=）；
 - 在 =YYYY-MM-DD= 后增加边界约束 =\(?:[^0-9].*\)\?=，防止 =2027-01-01= 误匹配到 =2027-01-010.jpg=；
-- 额外检测同日期未转换的 =.heic= / =.heif=，在回显区提示用户先转格式。
+- 同时支持 =jpg/jpeg/png/webp/gif/heic/heif=。
 
-#+BEGIN_SRC emacs-lisp
-(let* ((iso (format-time-string "%Y-%m-%d" time))
-       (compact (format-time-string "%Y%m%d" time))
-       (pattern (concat "^\\(?:"
-                        (regexp-quote iso) "\\(?:[^0-9].*\\)?\\|"
-                        (regexp-quote compact) ".*\\)"
-                        "\\." ext-regexp "$")))
-  (sort
-   (seq-filter
-    (lambda (f)
-      (let ((case-fold-search t))
-        (and (file-regular-p f)
-             (string-match-p pattern (file-name-nondirectory f)))))
-    (directory-files dir t))
-   #'string<))
-#+END_SRC
+** 2. 自动生成缩略图与相对路径插入
 
-** 2. 自动计算相对路径与显示尺寸控制
+=pengshao--ensure-thumbnail= 会检查同级 =thumbnail/= 目录：
 
-使用 =(file-relative-name img base-dir)= 动态计算相对路径，即使以后移动日记到更深子目录也能正确生成链接。
+- 只有当缩略图不存在，或原图修改时间比缩略图更新（=file-newer-than-file-p=）时，才调用 =magick "${orig}[0]" -auto-orient -resize 800x800> -quality 82 thumb=；
+- =[0]= 确保只取主图，避免实况/人像/HDR HEIC 被拆成多个文件；
+- =-auto-orient= 自动摆正竖拍方向；
+- 插入到 =:IMAGE:= 抽屉的是*无描述文字的裸 =file:= 链接*（如 =[[file:../image/camera2027/thumbnail/2027-01-01_0001.jpg]]=），配合 =(setq org-image-actual-width '(500))=，保证默认内联显示且尺寸适中。
 
-同时需要注意两个 Org 规则：
+** 3. 点击缩略图用 ImageMagick =display= 打开原图
 
-1. 链接必须是*没有描述文字的裸 =file:= 链接*（即 =[[file:../image/camera2027/2027-01-01_0001.jpg]]=）。如果写成 =[[file:...][描述]]=，=org-display-inline-images= 默认不会将其内联显示。
-2. 必须设置 =(setq org-image-actual-width '(500))=。加上括号列表 ='(500)= 表示：默认按 500px 宽显示（适配 =133×40= 窗口，竖图约 500×667、横图约 500×375），但仍允许单张图片通过 =#+ATTR_ORG: :width 800= 单独覆盖宽度。
+Org-mode 中鼠标点击图片或按 =C-c C-o=，最终都会调用 =org-link-open-as-file=。通过给它加 =:around= advice：
 
-** 3. 交互菜单（=t= / =s= / =f= / =q=）
+1. 判断链接路径的父目录是不是 =thumbnail=；
+2. 如果是，就去上一级目录找同名原图（若原图是不同后缀如 =.heic=，也按同文件名主体自动匹配）；
+3. 用异步的 =(start-process "imagemagick-display" nil "display" orig)= 启动 ImageMagick 查看原图，不会卡住 Emacs；
+4. 如果按 =C-u C-c C-o=（传入 =in-emacs=）或点击的是普通链接，则走原有默认逻辑。
 
-- 使用内置的 =read-char-choice= 读取单字符选项，按下即响应，不需要再按回车；
-- =s= 和 =f= 复用 Org 自带的 =org-read-date=（配合已开启的 =(setq org-popup-calendar-for-date-prompt t)= 弹出可视化日历，支持鼠标点选、=Shift+方向键= 和 =-1= 表示昨天）；
-- =f= 选项使用内置的 =completing-read-multiple=，无需额外安装插件，支持 =TAB= 补全和英文逗号 =,= 分隔多选，最后按原目录排序顺序插入。
+** 4. 仅在日记目录关闭预加载 + 展开 =:IMAGE:= 时懒加载
 
-** 4. 仅在日记目录关闭启动预加载
-
-在 Org 9.7.11 源码（=org.el=）中，=org-mode= 启动时会直接检查 =org-startup-with-inline-images= 并调用 =(org-display-inline-images)=，这发生在 =org-mode-hook= 和 =hack-dir-local-variables= 之前。
-
-为了既避免整月日记在打开时解码上百张原图，又*不破坏* =public_note/= 和 =personal_note/= 的自动显示图片行为，这里给 =org-mode= 加上一个轻量的 =:around= advice：
-
-#+BEGIN_SRC emacs-lisp
-(defun pengshao--diary-file-p ()
-  "判断当前缓冲区文件是否位于 `pengshao-diary-dir' 下。"
-  (let ((file (buffer-file-name (buffer-base-buffer))))
-    (and file
-         (file-in-directory-p file pengshao-diary-dir))))
-
-(defun pengshao--org-mode-lazy-images (orig-fun &rest args)
-  "在日记目录下跳过启动时全量加载内联图片（不影响 public_note 等其他目录）。"
-  (if (pengshao--diary-file-p)
-      (let ((org-startup-with-inline-images nil))
-        (apply orig-fun args))
-    (apply orig-fun args)))
-
-(advice-add 'org-mode :around #'pengshao--org-mode-lazy-images)
-#+END_SRC
-
-这种方式也不需要在 =~/life-note/= Git 仓库里额外塞入 =.dir-locals.el=。
-
-** 5. 展开 =:IMAGE:= 抽屉时懒加载，折叠时释放内存
-
-在 Org 9.7.11 中，按 =TAB= 展开或折叠抽屉会调用 =org-fold-hide-drawer-toggle=。通过给它加 =:around= advice 实现精确的抽屉级懒加载：
-
-1. 在调用原函数*之前*先捕获元素 =el=（避免原函数移动光标到别处后重新获取元素出错）；
-2. 原函数执行成功（返回非 =nil=）后，检查是否为名为 =IMAGE= 的抽屉（忽略大小写）；
-3. 通过 =(org-fold-folded-p start 'drawer)= 判断切换后的状态：
-   - *现在是展开状态*：只对 =cbeg..cend= 区间调用 =(org-display-inline-images nil t cbeg cend)=；
-   - *现在是折叠状态*：只对 =cbeg..cend= 区间调用 =(org-remove-inline-images cbeg cend)=，移除图片覆盖层释放内存；
-4. 其他抽屉（例如 =:SCRATCH:=、=:PROPERTIES:=）完全不受影响。
+- *目录隔离*：给 =org-mode= 加 =:around= advice，仅当文件位于 =~/life-note/= 下时临时把 =org-startup-with-inline-images= 设为 =nil=，不影响 =public_note/=、=personal_note/=。
+- *抽屉级懒加载*：给 =org-fold-hide-drawer-toggle= 加 =:around= advice，在调用原函数*之前*捕获抽屉元素，切换完成后检查 =(org-fold-folded-p start 'drawer)=：
+  - 展开 =:IMAGE:=：仅对当前抽屉范围 =cbeg..cend= 调用 =(org-display-inline-images nil t cbeg cend)= 加载缩略图；
+  - 折叠 =:IMAGE:=：调用 =(org-remove-inline-images cbeg cend)= 释放覆盖层内存；
+  - 其他抽屉（如 =:SCRATCH:=）完全不受影响。
 
 * 四、完整代码配置
 
-** 1. 新建 =~/.emacs.d/loadfile/pengshao-image.el=
+** 1. =~/.emacs.d/loadfile/pengshao-image.el=
 
 #+BEGIN_SRC emacs-lisp
 ;; -*- coding: utf-8; lexical-binding: t -*-
-;; pengshao-image.el --- 日记图片抽屉自动插入与按需懒加载显示配置
+;; pengshao-image.el --- 日记图片抽屉自动插入、缩略图生成与按需懒加载配置
 
 (require 'org)
 (require 'org-element)
@@ -192,10 +139,16 @@ done
 
 ;; 2027 -> ~/image/camera2027/，2028 -> ~/image/camera2028/
 (defvar pengshao-image-dir-format "~/image/camera%s/"
-  "按年份存放日记图片的目录格式。")
+  "按年份存放日记原图的目录格式。")
 
 (defvar pengshao-diary-dir "~/life-note/"
   "启用启动时不预加载图片、仅展开 :IMAGE: 抽屉时按需加载的日记目录。")
+
+(defvar pengshao-thumbnail-max-size "800x800>"
+  "ImageMagick 生成缩略图时的最大宽高（保持比例，不放大原小图）。")
+
+(defvar pengshao-thumbnail-quality "82"
+  "ImageMagick 生成缩略图时的压缩质量。")
 
 (defun pengshao--list-day-images (dir time ext-regexp)
   "在 DIR 中大小写不敏感地匹配 TIME 对应日期的图片文件。
@@ -216,42 +169,62 @@ done
         (directory-files dir t))
        #'string<))))
 
-(defun pengshao--insert-image-drawer-paths (paths date-str &optional heics)
-  "将 PATHS 里的图片以相对路径插入 :IMAGE: 抽屉并立即内联显示。"
+(defun pengshao--ensure-thumbnail (orig-path)
+  "确保 ORIG-PATH 在同级 thumbnail/ 目录下有对应缩略图，并返回缩略图路径。
+原图保持不动；仅当缩略图不存在或原图更新时才调用 ImageMagick 生成。"
+  (let* ((orig-dir (file-name-directory orig-path))
+         (thumb-dir (expand-file-name "thumbnail/" orig-dir))
+         (ext (downcase (or (file-name-extension orig-path) "")))
+         (thumb-name (if (member ext '("heic" "heif"))
+                         (concat (file-name-base orig-path) ".jpg")
+                       (file-name-nondirectory orig-path)))
+         (thumb-path (expand-file-name thumb-name thumb-dir)))
+    (unless (file-directory-p thumb-dir)
+      (make-directory thumb-dir t))
+    (when (or (not (file-exists-p thumb-path))
+              (file-newer-than-file-p orig-path thumb-path))
+      (let ((exit-code (call-process
+                        "magick" nil nil nil
+                        (concat orig-path "[0]")
+                        "-auto-orient"
+                        "-resize" pengshao-thumbnail-max-size
+                        "-quality" pengshao-thumbnail-quality
+                        thumb-path)))
+        (unless (zerop exit-code)
+          (error "生成缩略图失败（magick 返回 %d）：%s" exit-code orig-path))))
+    thumb-path))
+
+(defun pengshao--insert-image-drawer-paths (orig-paths date-str)
+  "为 ORIG-PATHS 生成缩略图，并以缩略图相对路径插入 :IMAGE: 抽屉并立即显示。"
   (let ((base-dir (if buffer-file-name
                       (file-name-directory buffer-file-name)
-                    default-directory)))
+                    default-directory))
+        (thumb-paths (mapcar #'pengshao--ensure-thumbnail orig-paths)))
     ;; 与 insert-scratch-content-drawer 一致，确保抽屉从新行开始
     (unless (bolp)
       (insert "\n"))
     (let ((beg (point)))
       (insert ":IMAGE:\n")
-      (dolist (img paths)
+      (dolist (thumb thumb-paths)
         ;; 必须是无描述文字的裸 file 链接，Org 才会默认内联显示
-        (insert (format "[[file:%s]]\n" (file-relative-name img base-dir))))
+        (insert (format "[[file:%s]]\n" (file-relative-name thumb base-dir))))
       (insert ":END:\n")
       (org-display-inline-images nil t beg (point)))
-    (if heics
-        (message "已插入 %d 张 %s 的图片（另有 %d 张未转换的 HEIC/HEIF 已跳过）。"
-                 (length paths) date-str (length heics))
-      (message "已插入 %d 张 %s 的图片。" (length paths) date-str))))
+    (message "已生成并插入 %d 张 %s 的缩略图（点击可查看原图）。"
+             (length thumb-paths) date-str)))
 
 (defun pengshao--insert-image-drawer-for-time (time &optional select-files)
-  "将 TIME 对应日期的图片插入 :IMAGE: 抽屉。
+  "将 TIME 对应日期的图片生成缩略图并插入 :IMAGE: 抽屉。
 SELECT-FILES 非空时让用户手动多选具体图片；否则插入该日全部图片。"
   (let* ((year (format-time-string "%Y" time))
          (date-str (format-time-string "%Y-%m-%d" time))
          (img-dir (expand-file-name (format pengshao-image-dir-format year)))
-         (imgs (pengshao--list-day-images img-dir time "\\(jpe?g\\|png\\|webp\\|gif\\)"))
-         (heics (pengshao--list-day-images img-dir time "hei[cf]")))
+         (imgs (pengshao--list-day-images img-dir time "\\(jpe?g\\|png\\|webp\\|gif\\|hei[cf]\\)")))
     (cond
      ((not (file-directory-p img-dir))
       (message "图片目录不存在：%s" img-dir))
      ((null imgs)
-      (if heics
-          (message "在 %s 找到 %d 张 %s 的 HEIC/HEIF，Emacs 无法直接显示，请先转为 JPG。"
-                   img-dir (length heics) date-str)
-        (message "在 %s 中未找到日期 %s 的图片。" img-dir date-str)))
+      (message "在 %s 中未找到日期 %s 的图片。" img-dir date-str))
      (select-files
       (let* ((names (mapcar #'file-name-nondirectory imgs))
              (picked (completing-read-multiple
@@ -264,12 +237,12 @@ SELECT-FILES 非空时让用户手动多选具体图片；否则插入该日全�
                           imgs)))
         (if (null selected-paths)
             (message "未选择任何图片，已取消。")
-          (pengshao--insert-image-drawer-paths selected-paths date-str heics))))
+          (pengshao--insert-image-drawer-paths selected-paths date-str))))
      (t
-      (pengshao--insert-image-drawer-paths imgs date-str heics)))))
+      (pengshao--insert-image-drawer-paths imgs date-str)))))
 
 (defun pengshao-insert-image-drawer ()
-  "快捷键 C-c m p：插入日记图片的 :IMAGE: 抽屉。
+  "快捷键 C-c m p：生成缩略图并插入日记图片的 :IMAGE: 抽屉。
   t / 回车 -> 插入今天全部图片（默认）
   s        -> 弹出日历选择日期，插入该日全部图片
   f        -> 先选日期（回车=今天），再手动多选具体图片
@@ -292,7 +265,40 @@ SELECT-FILES 非空时让用户手动多选具体图片；否则插入该日全�
       (_
        (pengshao--insert-image-drawer-for-time (current-time) nil)))))
 
-;;; 按需懒加载：在 ~/life-note/ 中打开文件时不预解码图片，展开 :IMAGE: 抽屉时才加载
+;;; 点击缩略图用 ImageMagick (display) 打开原图
+
+(defun pengshao--resolve-original-image (path)
+  "如果 PATH 位于 thumbnail/ 目录下，返回对应的上级原图路径；否则返回 nil。"
+  (let* ((expanded (expand-file-name path))
+         (parent (file-name-directory expanded)))
+    (when (and parent
+               (string-equal
+                (file-name-nondirectory (directory-file-name parent))
+                "thumbnail"))
+      (let* ((orig-dir (file-name-directory (directory-file-name parent)))
+             (name (file-name-nondirectory expanded))
+             (exact (expand-file-name name orig-dir)))
+        (if (file-exists-p exact)
+            exact
+          (let ((base (file-name-base name)))
+            (car (seq-filter
+                  (lambda (f)
+                    (and (file-regular-p f)
+                         (string-equal (file-name-base f) base)))
+                  (directory-files orig-dir t)))))))))
+
+(defun pengshao--open-thumbnail-original (orig-fun path &optional in-emacs)
+  "点击或打开 thumbnail/ 下的缩略图时，调用 ImageMagick display 打开原图。"
+  (let ((orig (pengshao--resolve-original-image path)))
+    (if (and orig (not in-emacs))
+        (progn
+          (start-process "imagemagick-display" nil "display" orig)
+          (message "已用 ImageMagick 打开原图：%s" orig))
+      (funcall orig-fun path in-emacs))))
+
+(advice-add 'org-link-open-as-file :around #'pengshao--open-thumbnail-original)
+
+;;; 按需懒加载：在 ~/life-note/ 中打开文件时不预解码图片，展开 :IMAGE: 抽屉时才加载缩略图
 
 (defun pengshao--diary-file-p ()
   "判断当前缓冲区文件是否位于 `pengshao-diary-dir' 下。"
@@ -308,7 +314,7 @@ SELECT-FILES 非空时让用户手动多选具体图片；否则插入该日全�
     (apply orig-fun args)))
 
 (defun pengshao--drawer-toggle-lazy-images (orig-fun &optional force no-error element)
-  "展开 :IMAGE: 抽屉时立即加载该抽屉内的图片；折叠时移除覆盖层以释放内存。"
+  "展开 :IMAGE: 抽屉时立即加载该抽屉内的缩略图；折叠时移除覆盖层以释放内存。"
   (let* ((el (or element (ignore-errors (org-element-at-point))))
          (res (funcall orig-fun force no-error element)))
     (when (and res
@@ -340,7 +346,7 @@ SELECT-FILES 非空时让用户手动多选具体图片；否则插入该日全�
 (provide 'pengshao-image)
 #+END_SRC
 
-** 2. 在 =~/.emacs.d/init.el= 中加载模块
+** 2. 在 =~/.emacs.d/init.el= 中加载
 
 在 =(require 'pengshao-org-mode)= 之后添加一行：
 
@@ -349,102 +355,55 @@ SELECT-FILES 非空时让用户手动多选具体图片；否则插入该日全�
 (require 'pengshao-image)
 #+END_SRC
 
-** 3. 让配置立即生效
-
-- *方式 A*：直接重启 Emacs；
-- *方式 B*：不重启，按 =F3= 打开 =~/.emacs.d/init.el=，光标放到 =(require 'pengshao-image)= 行尾按 =C-x C-e=，然后重新打开日记文件（如 =~/life-note/2027-01.org=）。
-
 * 五、详细使用教程
 
 ** 场景 1：插入今天全部图片（=C-c m p= → =t= 或回车）
 
-1. 打开 =~/life-note/2027-01.org=，把光标放到当天正文下方要插抽屉的位置。
+1. 打开 =~/life-note/2027-01.org=，光标放到当天正文下方。
 2. 按 =C-c m p=，底部出现提示：
    =插入图片: [t]今天全部 (默认/回车)  [s]选日期全部  [f]挑具体几张  [q]取消:=
-3. 按 =t= 或直接按 *回车*，立即生成并内联显示：
+3. 按 =t= 或直接按 *回车*，会自动在 =~/image/camera2027/thumbnail/= 生成缩略图，并在当前位置插入并显示：
 
 #+BEGIN_EXAMPLE
 :IMAGE:
-[[file:../image/camera2027/2027-01-01_0001.jpg]]
-[[file:../image/camera2027/2027-01-01_0002.jpg]]
-[[file:../image/camera2027/2027-01-01_0003.jpg]]
-[[file:../image/camera2027/2027-01-01_0004.jpg]]
+[[file:../image/camera2027/thumbnail/2027-01-01_0001.jpg]]
+[[file:../image/camera2027/thumbnail/2027-01-01_0002.jpg]]
+[[file:../image/camera2027/thumbnail/2027-01-01_0003.jpg]]
+[[file:../image/camera2027/thumbnail/2027-01-01_0004.jpg]]
 :END:
 #+END_EXAMPLE
 
 ** 场景 2：补写昨天或指定日期全部图片（=C-c m p= → =s=）
 
-1. 把光标移到目标日期标题下方。
-2. 按 =C-c m p=，再按 =s=。
-3. 在弹出的日历中，可用以下任一方式选定日期：
-   - *最快补昨天*：直接输入 =-1= 回车（=-2= 表示前天，以此类推）；
-   - *鼠标点选*：直接点击日历窗口里的目标日期；
-   - *键盘移动*：=Shift + ←/→/↑/↓= 移动后回车；
-   - *直接输日期*：输入 =2027-01-01= 或 =01-01= 回车。
-4. 自动到对应年份目录抓取该日全部图片，插入 =:IMAGE:= 抽屉并立即显示。
+1. 把光标移到目标日期标题下方，按 =C-c m p= → =s=。
+2. 在弹出的日历中选定日期（补昨天直接输 =-1= 回车最快，也支持鼠标点选或 =Shift+方向键=）。
+3. 自动生成该日照片的缩略图并插入 =:IMAGE:= 抽屉。
 
 ** 场景 3：只挑具体某几张图片（=C-c m p= → =f=）
 
-适合某天拍了很多张、只想选几张放进日记的情况：
+1. 按 =C-c m p= → =f=。
+2. 日期提示直接按 *回车*（今天），或输入 =-1=（昨天）/ 点选日历。
+3. 按 =TAB= 查看并补全所有候选文件名，用*英文逗号 =,= *分隔多选（例如 =2027-01-01_0001.jpg,2027-01-01_0003.jpg=），回车后只为这几张生成缩略图并插入。
 
-1. 按 =C-c m p=，再按 =f=。
-2. 先选择图片所属日期：直接按 *回车* 默认今天；补写昨天输入 =-1= 回车（或点选日历）。
-3. 底部出现多选提示（可按 =TAB= 查看并补全所有候选文件名），用*英文逗号 =,= *分隔多个文件名，例如：
+** 场景 4：日常查看与看原图
 
-#+BEGIN_EXAMPLE
-2027-01-01_0001.jpg,2027-01-01_0003.jpg
-#+END_EXAMPLE
-
-4. 回车后按原顺序仅插入选中的这 2 张图片（直接留空回车会取消插入）。
-
-** 场景 4：日常查看、修改与常用操作
-
-| 操作 | 按键 / 写法 | 效果 |
+| 操作 | 按键 / 鼠标 | 效果 |
 |------+-------------+------|
-| 展开/折叠图片抽屉 | 光标在 =:IMAGE:= 行按 =TAB= | 展开时按需加载图片；折叠时自动释放内存 |
-| 用系统看图器看原图 | 光标在图片链接上按 =C-c C-o= | 打开高清原图查看细节 |
-| 手动刷新/开关全文件图片 | =C-c C-x C-v= | 一键显示/隐藏当前文件内所有图片 |
-| 删掉日记中的某张图 | 展开后删掉对应的 =[[file:...]]= 行 | 不会删除磁盘上的原图 |
-| 补拍新照片后重生成 | 删除旧 =:IMAGE: ... :END:= 后重按 =C-c m p= | 按最新文件列表重新插入 |
-| 单独调整某张图宽度 | 在链接上一行加 =#+ATTR_ORG: :width 800= | 仅覆盖该张图的显示宽度 |
+| 展开/折叠抽屉 | 在 =:IMAGE:= 行按 =TAB= | 展开时加载该抽屉缩略图；折叠时释放内存 |
+| *用 ImageMagick 看原图* | *鼠标左键点击缩略图*（或 =C-c C-o=） | 调用 =display= 打开 =camera2027/= 原图 |
+| 删掉日记里的某张图 | 展开后删掉对应的 =[[file:...]]= 行 | 不影响原图与缩略图文件 |
+| 单独调整某张显示宽度 | 在链接上一行加 =#+ATTR_ORG: :width 800= | 仅覆盖该张图在 Emacs 里的宽度 |
+| 刷新或隐藏全部图片 | =C-c C-x C-v= | 一键切换当前缓冲区的内联图片 |
 
-** 单张调整宽度示例
+* 六、注意事项与常见坑
 
-#+BEGIN_EXAMPLE
-:IMAGE:
-#+ATTR_ORG: :width 800
-[[file:../image/camera2027/2027-01-01_0004.jpg]]
-:END:
-#+END_EXAMPLE
-
-* 六、实测验证记录
-
-已在 GNU Emacs 30.1 / Org 9.7.11 环境下完成以下验证：
-
-- =byte-compile-file= 编译 =pengshao-image.el=：零错误、零警告；
-- =init.el= 语法解析通过；
-- 模拟打开 =~/life-note/2027-01-test.org=：启动阶段图片加载调用为 =nil=（零预加载）；
-- 模拟打开 =~/public_note/test.org=：启动阶段仍正常触发 =org-display-inline-images=；
-- 对真实目录 =~/image/camera2027/= 匹配 =2027-01-01= 生成 4 条 =../image/camera2027/2027-01-01_000X.jpg= 相对链接；
-- 折叠 =:IMAGE:= 抽屉触发 =org-remove-inline-images=（仅限该抽屉区间），再次展开触发 =org-display-inline-images=（仅限该抽屉区间）；
-- 折叠/展开 =:SCRATCH:= 抽屉不触发任何图片加载/移除操作；
-- 模拟 =f= 选项选中 =2027-01-01_0002.jpg= 与 =2027-01-01_0004.jpg=，仅插入这 2 张；
-- 边界文件名测试：=2027-01-01.jpg=、大写 =.JPG=、=20270101001.png= 正常匹配；=2027-01-010.jpg= 与 =2027-01-02_0001.jpg= 不会被误匹配。
-
-* 七、注意事项与常见坑
-
-1. *相对路径不要漏掉目录名*：日记在 =~/life-note/2027-01.org=，图片在 =~/image/camera2027/=，所以相对路径是 =../image/camera2027/xxx.jpg=，不是 =../xxx.jpg=。代码已通过 =file-relative-name= 自动计算。
-2. *不要给图片链接加描述文字*：写成 =[[file:../image/camera2027/a.jpg][描述]]= 后，Org 默认不会内联显示。
-3. *Linux 下 =directory-files= 区分大小写*：千万不要直接用 =(directory-files dir t "\\.jpg$")=，否则会漏掉 iPhone 导出的大写 =.JPG= / =.HEIC=。
-4. *Emacs 不支持直接显示 HEIC*：如果发现某天有照片却提示“未找到图片”或“已跳过”，检查是不是 =.heic= / =.heif= 格式，先用 =magick= 转为 JPG。
-5. *注意原图体积与备份*：
-   - 手机直出 JPG 单张通常 3–4 MB，虽然已开启按需懒加载，但如果希望打开抽屉也秒开，建议把原始大图另存备份，展示目录保留缩放后的 JPG（如长边 1600px、质量 85）。
-   - =~/life-note/= 是 Git 仓库，图片放在仓库外的 =~/image/camera2027/=，记得单独做增量备份（推荐 =rsync=，不要像文本那样每天打整包 =tar.gz=）：
-     #+BEGIN_SRC bash
-     rsync -av --progress ~/image/camera2027/ /你的备份目录/camera2027/
-     #+END_SRC
-6. *=f= 多选请用英文逗号分隔*：=completing-read-multiple= 默认分隔符是英文逗号 =,=，输入中文逗号 =，= 会导致无法识别文件名。
-7. *关于 =S-TAB= 全局展开*：=S-TAB= 直接调用 =org-fold-show-all=，不经过 =org-fold-hide-drawer-toggle=；如果用 =S-TAB= 展开全篇后想看某个抽屉里的图，可在该 =:IMAGE:= 上按两次 =TAB= 或直接按 =C-c C-x C-v=。
-8. *抽屉格式要求*：=:IMAGE:= 和 =:END:= 必须各自独立占一行、行首顶格且行尾不要有多余空格；代码里已检查 =(unless (bolp) (insert "\n"))= 来避免错位。
-9. *跨年切换*：到了 2028 年，只需新建 =~/image/camera2028/= 并按日期存放照片，无需修改任何 Elisp 代码；如需改成固定单个目录，修改 =pengshao-image-dir-format= 即可。
-10. *修改抽屉名注意*：如果未来想把抽屉名从 =:IMAGE:= 改成别的名字（例如 =:PHOTOS:=），需要同时修改插入函数里的 =":IMAGE:\n"= 和懒加载判断里的 ="IMAGE"=，保持两者一致。
+1. *原图千万别删*：=thumbnail/= 只是展示用缩略图，点击缩略图时依然是去上一级 =camera2027/= 找原图打开。
+2. *文件权限/备份*：=~/life-note/= 是 Git 仓库，=~/image/camera2027/= 建议用 =rsync= 单独做增量备份（只需备份原图目录，=thumbnail/= 可随时重建）：
+   #+BEGIN_SRC bash
+   rsync -av --progress --exclude='thumbnail/' ~/image/camera2027/ /你的备份目录/camera2027/
+   #+END_SRC
+3. *不要给图片链接加描述文字*：必须保持裸链接 =[[file:...]]=，否则 Org 默认不会内联显示。
+4. *=f= 多选请用英文逗号分隔*：输入中文逗号 =，= 会导致无法匹配文件名。
+5. *关于 =S-TAB= 全局展开*：=S-TAB= 直接展开整篇大纲时不经过 =org-fold-hide-drawer-toggle=；此时想看某个抽屉内的缩略图，可在 =:IMAGE:= 上按两次 =TAB= 或按 =C-c C-x C-v=。
+6. *ImageMagick =display= 窗口关闭*：在 =display= 原图窗口里直接按 =q= 或点右上角关闭即可，不会影响 Emacs。
+7. *跨年自动切换*：2028 年新建 =~/image/camera2028/= 并按日期放原图即可，缩略图目录 =~/image/camera2028/thumbnail/= 会自动创建。
